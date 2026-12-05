@@ -1,0 +1,58 @@
+module TuningAcceptance
+
+import Data.List
+import System
+import Tuning
+
+expected_steps_in_c4 : List Integer
+expected_steps_in_c4 = [0, 2, 5, 7, 10, 13, 15, 18, 20, 23, 25, 28]
+
+expected_31_midi_steps : List Integer
+expected_31_midi_steps = take 128 $ concatMap octave_steps [-5..5]
+  where
+    octave_steps : Integer → List Integer
+    octave_steps octave = map (\step ⇒ 31 × octave + step) expected_steps_in_c4
+
+check_midi_pitch : (Number, Integer) → Bool
+check_midi_pitch (midi, expected_31) = case admit_midi_note midi of
+  Nothing ⇒ False
+  Just note ⇒
+    steps_from_c4_24 (mechanical_24 note) ≟ (2 × cast midi - 120) &&
+    steps_from_c4_31 (mechanical_31_sharps note) ≟ expected_31
+
+reject_midi_pitch : Number → Bool
+reject_midi_pitch midi = case admit_midi_note midi of
+  Nothing ⇒ True
+  Just _ ⇒ False
+
+check_written_pitch : (WrittenPitch, Integer) → Bool
+check_written_pitch (pitch, expected) = steps_from_c4_31 (harmonic_31 pitch) ≟ expected
+
+written_cases : List (WrittenPitch, Integer)
+written_cases =
+  [ (SpellPitch letter_c 0 4, 0)
+  , (SpellPitch letter_c 1 4, 2)
+  , (SpellPitch letter_d (-1) 4, 3)
+  , (SpellPitch letter_f 0 4, 13)
+  , (SpellPitch letter_c (-1) 4, -2)
+  , (SpellPitch letter_b 1 3, -1)
+  , (SpellPitch letter_c 0 5, 31)
+  , (SpellPitch letter_b 2 4, 32)
+  , (SpellPitch letter_a 0 4, 23)
+  , (SpellPitch letter_e 0 4, 10)
+  , (SpellPitch letter_g 0 4, 18)
+  , (SpellPitch letter_c 0 (-1), -155)
+  ]
+
+main : IO ()
+main = do
+  let mechanical_cases = zip [0..127] expected_31_midi_steps
+  if length mechanical_cases ≟ 128 && all check_midi_pitch mechanical_cases
+    then putStrLn "PASS: all 128 MIDI notes in both mechanical modes"
+    else die "FAIL: mechanical pitch mapping"
+  if all reject_midi_pitch [128, 255, 65536]
+    then putStrLn "PASS: out-of-range MIDI notes refused"
+    else die "FAIL: MIDI note range"
+  if all check_written_pitch written_cases
+    then putStrLn "PASS: 12 written-pitch cases, including C♯4 and D♭4"
+    else die "FAIL: written pitch mapping"

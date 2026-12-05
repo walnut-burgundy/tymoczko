@@ -3,5 +3,5 @@ package tymoczko
 version = 0.1.0
 sourcedir = "."
 
-modules = OPTIC
+modules = OPTIC, Tuning
 

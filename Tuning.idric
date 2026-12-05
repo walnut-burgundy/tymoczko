@@ -1,0 +1,78 @@
+module Tuning
+
+export
+choice midi_note one_of
+  midi_note_number Number
+
+export
+choice pitch_twenty_four one_of
+  twenty_four_steps Integer
+
+export
+choice pitch_thirty_one one_of
+  thirty_one_steps Integer
+
+public export
+choice note_letter one_of
+  letter_c
+  letter_d
+  letter_e
+  letter_f
+  letter_g
+  letter_a
+  letter_b
+
+public export
+record WrittenPitch where
+  constructor SpellPitch
+  letter : note_letter
+  accidentals : Integer
+  octave : Integer
+
+export
+admit_midi_note : Number → Maybe midi_note
+admit_midi_note number =
+  if number < 128 then Just (midi_note_number number) else Nothing
+
+export
+steps_from_c4_24 : pitch_twenty_four → Integer
+steps_from_c4_24 (twenty_four_steps steps) = steps
+
+export
+steps_from_c4_31 : pitch_thirty_one → Integer
+steps_from_c4_31 (thirty_one_steps steps) = steps
+
+c4_midi_number : Integer
+c4_midi_number = 60
+
+export
+mechanical_24 : midi_note → pitch_twenty_four
+mechanical_24 (midi_note_number number) =
+  twenty_four_steps (2 × (cast number - c4_midi_number))
+
+-- Use the chain F C G D A E B F♯ C♯ G♯ D♯ A♯. A fifth adds seven
+-- semitones in MIDI and eighteen steps in 31-EDO. Seven is its own inverse
+-- modulo twelve, so a semitone class selects the unique fifth in [−1, 10].
+export
+mechanical_31_sharps : midi_note → pitch_thirty_one
+mechanical_31_sharps (midi_note_number number) =
+  let midi : Integer = cast number
+      pitch_class = midi `mod` 12
+      fifths_from_c = ((7 × pitch_class + 1) `mod` 12) - 1
+      step_in_octave = (18 × fifths_from_c) `mod` 31
+      octaves_from_c4 = (midi `div` 12) - (c4_midi_number `div` 12)
+  in thirty_one_steps (31 × octaves_from_c4 + step_in_octave)
+
+natural_step_31 : note_letter → Integer
+natural_step_31 letter_c = 0
+natural_step_31 letter_d = 5
+natural_step_31 letter_e = 10
+natural_step_31 letter_f = 13
+natural_step_31 letter_g = 18
+natural_step_31 letter_a = 23
+natural_step_31 letter_b = 28
+
+export
+harmonic_31 : WrittenPitch → pitch_thirty_one
+harmonic_31 (SpellPitch letter accidentals octave) =
+  thirty_one_steps (31 × (octave - 4) + natural_step_31 letter + 2 × accidentals)

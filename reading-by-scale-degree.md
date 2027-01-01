@@ -79,3 +79,6 @@ explains the choice of colors and what a digit asks the player to do.
 The pitches follow J. S. Bach, *The Well-Tempered Clavier*, Book I, Prelude 1,
 [Franz Kroll’s 1866 edition, Bach-Gesellschaft XIV, pp. 3–4](https://s9.imslp.org/files/imglnks/usimg/9/96/IMSLP02206-BWV0846.pdf#page=3).
 The chord readings and alignments are editorial.
+
+[Finding a progression and the shape of a run](from-midi-to-harmony.md)
+compares this reading with automatic inference from Leipzig’s MIDI files.
